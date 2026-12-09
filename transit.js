@@ -186,7 +186,7 @@
   function renderStops() {
     const list = document.querySelector('#transit-stop-list'); list.replaceChildren();
     const pending = route().status === 'pending';
-    document.querySelector('#stop-disclaimer').textContent = pending ? 'Aún no se han añadido las paradas de esta ruta.' : route().id==='costera' ? `Puntos 1–3: coordenadas del My Maps compartido. Otros ${Math.max(stops().length - 3, 0)}: estimados desde la captura y ajustados al PBF.` : route().id==='laguna-terminos' ? 'El cartel muestra el recorrido, pero no incluye paradas georreferenciadas. La ruta y los camiones simulados están disponibles.' : `${stops().length} marcadores de tu captura. Posiciones aproximadas; números de referencia, no orden de paso. Puede haber otras paradas.`;
+    document.querySelector('#stop-disclaimer').textContent = pending ? 'Aún no se han añadido las paradas de esta ruta.' : route().id==='costera' ? 'Puntos 1–3: coordenadas del My Maps compartido. Otros 26: estimados desde la captura y ajustados al PBF.' : route().id==='laguna-terminos' ? 'El cartel muestra el recorrido, pero no incluye paradas georreferenciadas. La ruta y los camiones simulados están disponibles.' : `${stops().length} marcadores de tu captura. Posiciones aproximadas; números de referencia, no orden de paso. Puede haber otras paradas.`;
     if (pending) { list.append(element('p','Comparte el mapa o las ubicaciones para integrar esta ruta.','info-box')); return; }
     if (!stops().length) { list.append(element('p','Todavía no hay paradas georreferenciadas en la fuente de esta ruta.','info-box')); return; }
     stops().forEach(feature => {
