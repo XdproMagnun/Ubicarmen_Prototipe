@@ -6,7 +6,7 @@ Este proyecto móvil usa Capacitor y mantiene una copia de los recursos web dent
 
 1. Instala Node.js 22 o superior y Android Studio; para compilar iPhone, necesitas macOS con Xcode.
 2. Desde esta carpeta ejecuta `npm install`.
-3. Ejecuta `npx cap add android` para crear el proyecto Android y `npx cap add ios` para crear el proyecto iOS.
+3. El proyecto Android ya esta en `mobile/android`; no ejecutes `npx cap add android`. Para iPhone, ejecuta `npx cap add ios` en una Mac.
 4. Ejecuta `npm run sync` para copiar el prototipo y sincronizar los proyectos nativos.
 5. Abre el proyecto con `npm run android` o `npm run ios`.
 

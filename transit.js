@@ -18,6 +18,8 @@
   const nearestStopChip = document.querySelector('#nearest-stop-chip');
   const nearestStopResults = document.querySelector('#nearest-stop-results');
   const nearestStopNote = document.querySelector('#nearest-stop-note');
+  const nearestStopClose = document.querySelector('#nearest-stop-close');
+  let nearestDismissed = false;
   const mobile = () => window.matchMedia('(max-width: 650px)').matches;
   const element = (tag, text, className) => {
     const node = document.createElement(tag);
@@ -54,8 +56,14 @@
       + Math.cos(radians(from[1])) * Math.cos(radians(to[1])) * Math.sin(longitudeDelta / 2) ** 2;
     return 6371008.8 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
+  function closeNearestStop() {
+    nearestDismissed = true;
+    nearestStopChip.hidden = true;
+    nearestStopChip.style.transform = '';
+    nearestStopChip.classList.remove('nearest-stop-dragging');
+  }
   function updateNearestStop() {
-    if (!userLocation || !catalog || !transit) return;
+    if (!userLocation || !catalog || !transit || nearestDismissed) return;
     const userCoordinates = [userLocation.longitude, userLocation.latitude];
     const nearestByRoute = catalog.routes.map(owner => {
       const closest = transit.features
@@ -98,14 +106,64 @@
     });
     const gpsAccuracy = Number.isFinite(userLocation.accuracy) ? `GPS ±${Math.round(userLocation.accuracy)} m` : 'GPS activo';
     nearestStopNote.textContent = `${gpsAccuracy} · distancias en línea recta`;
+    if (nearestStopChip.hidden) nearestStopChip.style.transform = '';
     nearestStopChip.hidden = false;
   }
+  nearestStopClose?.addEventListener('click', closeNearestStop);
+  (() => {
+    const handles = [document.querySelector('#nearest-stop-handle'), document.querySelector('#nearest-stop-head')].filter(Boolean);
+    let startY = 0;
+    let offset = 0;
+    let lastY = 0;
+    let lastTime = 0;
+    let velocity = 0;
+    let dragging = false;
+    const begin = event => {
+      if (event.target.closest('.nearest-stop-close')) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      dragging = true;
+      startY = lastY = event.clientY;
+      lastTime = event.timeStamp;
+      offset = 0;
+      velocity = 0;
+      nearestStopChip.classList.add('nearest-stop-dragging');
+      nearestStopChip.style.transform = '';
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    };
+    const move = event => {
+      if (!dragging) return;
+      offset = Math.max(0, event.clientY - startY);
+      velocity = (event.clientY - lastY) / Math.max(event.timeStamp - lastTime, 1);
+      lastY = event.clientY;
+      lastTime = event.timeStamp;
+      nearestStopChip.style.transform = `translateY(${offset}px)`;
+      if (offset > 6) event.preventDefault();
+    };
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      nearestStopChip.classList.remove('nearest-stop-dragging');
+      nearestStopChip.style.transition = '';
+      if (offset > 90 || velocity > 0.6) {
+        closeNearestStop();
+        return;
+      }
+      nearestStopChip.style.transform = '';
+    };
+    handles.forEach(node => {
+      node.addEventListener('pointerdown', begin);
+      node.addEventListener('pointermove', move);
+      node.addEventListener('pointerup', end);
+      node.addEventListener('pointercancel', end);
+    });
+  })();
   window.addEventListener('ubicarmen:user-location', event => {
     userLocation = event.detail;
     updateNearestStop();
   });
   window.addEventListener('ubicarmen:user-location-cleared', () => {
     userLocation = null;
+    nearestDismissed = false;
     nearestStopChip.hidden = true;
   });
   function draw() {

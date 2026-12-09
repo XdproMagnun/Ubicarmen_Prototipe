@@ -15,3 +15,11 @@ firebase-debug.log
 # Capturas y registros temporales de verificacion
 .tmp/
 .pages/
+
+# Backend FastAPI (RutaSegura)
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+uploads/
