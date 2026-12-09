@@ -13,7 +13,7 @@
       "type": "camion",
       "status": "reference",
       "active": true,
-      "stopCount": 10,
+      "stopCount": 21,
       "description": "Ruta Campus 3 | Bodega Ahurrera Contadores",
       "note": "Trazado importado del APK de REA; no representa un servicio en tiempo real.",
       "streets": [],
@@ -39,7 +39,7 @@
       "type": "camion",
       "status": "reference",
       "active": true,
-      "stopCount": 6,
+      "stopCount": 33,
       "description": "Ruta Costera | Malecon Costero | Barco Pirata",
       "note": "Trazado importado del APK de REA; no representa un servicio en tiempo real.",
       "streets": [],
@@ -88,7 +88,7 @@
     "import": "npm run import:rea",
     "swap": "npm run use:rea -- --only ac-campus3,ac-costera,ac-laguna-terminos",
     "restore": "npm run use:rea -- --restore",
-    "note": "Catalogo sustituido por rutas de REA (Go Carmen). El catalogo anterior quedo en data/legacy/.",
+    "note": "Catalogo sustituido por rutas de REA (Go Carmen). Las paradas del catalogo anterior quedan en data/legacy/ y se suman si no se repiten.",
     "source": "Importacion automatica de assets/routes.geojson (scripts/import-rea.cjs)."
   }
 }

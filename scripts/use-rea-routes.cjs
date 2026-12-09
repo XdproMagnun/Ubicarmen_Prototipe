@@ -73,6 +73,43 @@ function restore() {
   return restored;
 }
 
+// Paradas del catalogo anterior (data/legacy/) que se conservan al publicar REA.
+const LEGACY_ROUTE_IDS = {'campus-3': 'ac-campus3', 'costera': 'ac-costera', 'laguna-terminos': 'ac-laguna-terminos'};
+const MERGE_RADIUS_METERS = 60;
+
+function meters(a, b) {
+  return Math.hypot((a[0] - b[0]) * 111320 * Math.cos(a[1] * Math.PI / 180), (a[1] - b[1]) * 110574);
+}
+
+function legacyStops(selectedIds) {
+  const file = path.join(legacyDir, 'transit.geojson');
+  if (!fs.existsSync(file)) return [];
+  const data = readJSON(file);
+  if (!Array.isArray(data.features)) return [];
+  const wanted = new Set(selectedIds);
+  return data.features
+    .filter(feature => feature.properties?.kind === 'stop')
+    .map(feature => {
+      const routeId = LEGACY_ROUTE_IDS[feature.properties.routeId];
+      return routeId ? {...feature, properties: {...feature.properties, routeId}} : null;
+    })
+    .filter(feature => feature && wanted.has(feature.properties.routeId));
+}
+
+// Une las paradas de REA con las del catalogo anterior que no esten a menos de 60 m.
+function mergeStops(reaStops, legacy, selectedIds) {
+  const merged = [];
+  for (const id of selectedIds) {
+    const own = reaStops.filter(feature => feature.properties.routeId === id);
+    const extra = legacy.filter(feature => feature.properties.routeId === id && !own.some(stop => meters(stop.geometry.coordinates, feature.geometry.coordinates) < MERGE_RADIUS_METERS));
+    [...own, ...extra].forEach((feature, index) => {
+      const number = index + 1;
+      const generic = /^Parada de referencia \d+$/.test(feature.properties.name || '');
+      merged.push({...feature, properties: {...feature.properties, number, name: generic ? `Parada de referencia ${String(number).padStart(2, '0')}` : feature.properties.name}});
+    });
+  }
+  return merged;
+}
 function build(selectedIds) {
   const catalog = readJSON(path.join(reaDir, 'routes.json'));
   const lines = readJSON(path.join(reaDir, 'routes.geojson'));
@@ -95,18 +132,19 @@ function build(selectedIds) {
   }
 
   const included = new Set(selectedIds);
+  // Las paradas de REA mandan; las del catalogo anterior se suman si no se repiten.
+  const mergedStops = mergeStops(stops.features.filter(feature => included.has(feature.properties.routeId)), legacyStops(selectedIds), selectedIds);
   const routes = catalog.routes
     .filter(route => included.has(route.id))
     .map(route => {
       const segments = lines.features.filter(feature => feature.properties.routeId === route.id);
-      const routeStops = stops.features.filter(feature => feature.properties.routeId === route.id);
+      const routeStops = mergedStops.filter(feature => feature.properties.routeId === route.id);
       if (!segments.length) throw new Error(`La ruta ${route.id} no tiene trazado en data/rea/routes.geojson`);
       if (!routeStops.length) console.warn(`Aviso: ${route.id} no tiene paradas georreferenciadas en data/rea/`);
       return {...route, stopCount: routeStops.length, segmentCount: segments.length};
     });
 
-  const features = [...lines.features, ...stops.features]
-    .filter(feature => included.has(feature.properties.routeId));
+  const features = [...lines.features.filter(feature => included.has(feature.properties.routeId)), ...mergedStops];
 
   return {
     routes: {
@@ -117,7 +155,7 @@ function build(selectedIds) {
         import: 'npm run import:rea',
         swap: routes.length === catalog.routes.length ? 'npm run use:rea -- --all' : `npm run use:rea -- --only ${selectedIds.join(',')}`,
         restore: 'npm run use:rea -- --restore',
-        note: 'Catalogo sustituido por rutas de REA (Go Carmen). El catalogo anterior quedo en data/legacy/.',
+        note: 'Catalogo sustituido por rutas de REA (Go Carmen). Las paradas del catalogo anterior quedan en data/legacy/ y se suman si no se repiten.',
         source: catalog.method
       }
     },
